@@ -1,0 +1,54 @@
+# Built application files
+*.apk
+*.ap_
+*.aab
+*.dex
+
+# Files for the ART/Dalvik VM
+*.class
+
+# Generated files
+bin/
+gen/
+out/
+release/
+
+# Gradle files
+.gradle/
+build/
+*/build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Local configuration (SDK paths, machine-specific settings)
+local.properties
+
+# IDE & Editor files
+.idea/
+*.iml
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# Cloud & CI artifacts / Secrets (NEVER commit credentials!)
+*.json
+!test_data/*.json
+*.p12
+*.jks
+*.keystore
+service-account*.json
+firebase-*.json
+gcloud-*.json
+.env
+.env.*
+
+# Local test output & downloaded cloud artifacts
+test-results/
+ftl-results/
+reports/
+screenshots/
+logs/

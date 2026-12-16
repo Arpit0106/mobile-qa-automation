@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">QA ShopTrack</string>
+
+    <!-- Login -->
+    <string name="login_title">Sign In to QA ShopTrack</string>
+    <string name="login_subtitle">Enter your credentials to access your dashboard</string>
+    <string name="hint_email">Email Address</string>
+    <string name="hint_password">Password</string>
+    <string name="btn_sign_in">Sign In</string>
+    <string name="btn_go_to_register">Create an Account</string>
+
+    <!-- Registration -->
+    <string name="register_title">Create Account</string>
+    <string name="hint_full_name">Full Name</string>
+    <string name="hint_confirm_password">Confirm Password</string>
+    <string name="btn_register">Register</string>
+    <string name="btn_back_to_login">Already have an account? Sign In</string>
+
+    <!-- Home Dashboard -->
+    <string name="home_title">Dashboard</string>
+    <string name="home_stats">Active Orders: 3 | Saved Items: 7 | Build: v1.0.0</string>
+    <string name="btn_my_profile">My Profile</string>
+    <string name="btn_settings">Settings</string>
+    <string name="btn_logout">Log Out</string>
+
+    <!-- Profile -->
+    <string name="profile_title">User Profile</string>
+    <string name="hint_phone">Phone Number</string>
+    <string name="hint_bio">Short Bio</string>
+    <string name="btn_save_profile">Save Changes</string>
+    <string name="btn_back_dashboard">Back to Dashboard</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="label_notifications">Push Notifications</string>
+    <string name="label_dark_mode">Dark Theme Preference</string>
+    <string name="label_auto_sync">Background Auto-Sync</string>
+    <string name="btn_reset_settings">Reset to Defaults</string>
+</resources>
