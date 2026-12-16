@@ -151,6 +151,12 @@ jobs:
           chmod +x scripts/run-cloud-tests.sh
           ./scripts/run-cloud-tests.sh
 
+      - name: Generate HTML & Markdown Test Summary
+        if: always()
+        run: |
+          python3 scripts/generate_test_report.py --results-dir ftl-results
+          cat ftl-results/summary.md >> "$GITHUB_STEP_SUMMARY"
+
       - name: Upload Firebase Test Lab Reports, Logs & Screenshots
         if: always()
         uses: actions/upload-artifact@v4
