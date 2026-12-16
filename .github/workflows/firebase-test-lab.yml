@@ -5,17 +5,47 @@ on:
     branches: [ "main" ]
   workflow_dispatch:
     inputs:
+      run_firebase_test_lab:
+        description: "Execute tests on Firebase Test Lab (uses Spark daily virtual device quota)"
+        required: true
+        default: true
+        type: boolean
       test_suite:
-        description: "Test scope to build/execute (all or smoke)"
+        description: "Test scope to execute"
         required: true
         default: "smoke"
         type: choice
         options:
           - smoke
+          - login
+          - regression
           - all
+      device_model:
+        description: "Primary virtual Android device model"
+        required: true
+        default: "MediumPhone.arm"
+        type: choice
+        options:
+          - MediumPhone.arm
+          - SmallPhone.arm
+      android_api_level:
+        description: "Primary Android API level"
+        required: true
+        default: "34"
+        type: choice
+        options:
+          - "34"
+          - "33"
+          - "30"
+      extra_device_matrix:
+        description: "Add second virtual device (SmallPhone.arm API 30) - uses 2 virtual runs"
+        required: true
+        default: false
+        type: boolean
 
 permissions:
   contents: read
+  id-token: write
 
 jobs:
   build-apks:
@@ -33,9 +63,7 @@ jobs:
           java-version: "17"
 
       - name: Set up Android SDK on Runner
-        uses: android-actions/setup-android@v4
-        with:
-          packages: 'platform-tools'
+        uses: android-actions/setup-android@v3
 
       - name: Set up Gradle 8.10.2 with Caching
         uses: gradle/actions/setup-gradle@v4
@@ -58,3 +86,68 @@ jobs:
           path: |
             app/build/outputs/apk/debug/app-debug.apk
             app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+
+  firebase-test-lab:
+    name: Execute Tests on Firebase Test Lab
+    runs-on: ubuntu-latest
+    needs: build-apks
+    if: github.event_name == 'workflow_dispatch' && inputs.run_firebase_test_lab == true
+
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: Download Built APKs
+        uses: actions/download-artifact@v4
+        with:
+          name: mobile-qa-apks
+          path: artifacts/apks
+
+      - name: Verify Cloud Auth Secrets Are Configured
+        env:
+          HAS_WIF: ${{ secrets.GCP_WIF_PROVIDER != '' && secrets.GCP_WIF_SERVICE_ACCOUNT != '' }}
+          HAS_SA: ${{ secrets.GCP_SA_KEY != '' }}
+        run: |
+          if [[ "${HAS_WIF}" != "true" && "${HAS_SA}" != "true" ]]; then
+            echo "::error::Missing Google Cloud credentials. Configure either (GCP_WIF_PROVIDER + GCP_WIF_SERVICE_ACCOUNT) or GCP_SA_KEY in GitHub Repository Secrets."
+            exit 1
+          fi
+
+      - name: Authenticate via Workload Identity Federation (Preferred)
+        if: secrets.GCP_WIF_PROVIDER != '' && secrets.GCP_WIF_SERVICE_ACCOUNT != ''
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
+          service_account: ${{ secrets.GCP_WIF_SERVICE_ACCOUNT }}
+
+      - name: Authenticate via Service Account JSON Secret (Fallback)
+        if: (secrets.GCP_WIF_PROVIDER == '' || secrets.GCP_WIF_SERVICE_ACCOUNT == '') && secrets.GCP_SA_KEY != ''
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - name: Set up Google Cloud CLI
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Run Instrumentation Tests on Firebase Test Lab
+        env:
+          APP_APK: artifacts/apks/debug/app-debug.apk
+          TEST_APK: artifacts/apks/androidTest/debug/app-debug-androidTest.apk
+          DEVICE_MODEL: ${{ inputs.device_model }}
+          ANDROID_API_LEVEL: ${{ inputs.android_api_level }}
+          EXTRA_DEVICE_MATRIX: ${{ inputs.extra_device_matrix }}
+          TEST_SUITE: ${{ inputs.test_suite }}
+          GCP_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          FTL_RESULTS_BUCKET: ${{ secrets.FTL_RESULTS_BUCKET }}
+          RESULTS_DIR: ftl-run-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          chmod +x scripts/run-cloud-tests.sh
+          ./scripts/run-cloud-tests.sh
+
+      - name: Upload Firebase Test Lab Reports, Logs & Screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: firebase-test-lab-results
+          retention-days: 14
+          path: ftl-results/
